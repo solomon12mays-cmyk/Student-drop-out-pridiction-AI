@@ -1,0 +1,539 @@
+# Student Dropout Prediction System - Configuration
+# =================================================
+
+# Project Information
+project:
+  name: "Student Dropout Prediction"
+  version: "1.0.0"
+  description: "Machine learning system for predicting student dropout risk"
+  author: "ML Team"
+  created_date: "2024-01-01"
+
+# ============================================
+# Data Configuration
+# ============================================
+data:
+  # Input data paths
+  raw_data_path: "data/raw/student_dropout_dataset_v3.csv"
+  processed_data_path: "data/processed/processed_data.pkl"
+  
+  # Data splitting
+  train_test_split:
+    test_size: 0.2
+    random_state: 42
+    stratify: true
+  
+  # Validation split from training data
+  validation_split:
+    validation_size: 0.15
+    random_state: 42
+  
+  # Missing value handling strategies
+  missing_values:
+    numerical_strategy: "median"  # Options: mean, median, most_frequent, constant
+    categorical_strategy: "most_frequent"  # Options: most_frequent, constant
+    family_income_strategy: "group_median"  # Special handling for Family_Income
+    
+  # Outlier detection
+  outlier_detection:
+    enabled: true
+    method: "iqr"  # Options: iqr, zscore, isolation_forest
+    iqr_multiplier: 1.5
+    zscore_threshold: 3.0
+
+# ============================================
+# Feature Configuration
+# ============================================
+features:
+  # Target variable
+  target: "Dropout"
+  
+  # ID column (excluded from training)
+  id_column: "Student_ID"
+  
+  # Numerical features
+  numerical:
+    - "Age"
+    - "Family_Income"
+    - "Study_Hours_per_Day"
+    - "Attendance_Rate"
+    - "Assignment_Delay_Days"
+    - "Travel_Time_Minutes"
+    - "Stress_Index"
+    - "GPA"
+    - "Semester_GPA"
+    - "CGPA"
+  
+  # Categorical features (label encoding)
+  categorical:
+    - "Gender"
+    - "Internet_Access"
+    - "Part_Time_Job"
+    - "Scholarship"
+    - "Parental_Education"
+  
+  # Features for one-hot encoding
+  one_hot_encode:
+    - "Department"
+    - "Semester"
+  
+  # Feature scaling
+  scaling:
+    method: "standard"  # Options: standard, minmax, robust
+    apply_to:
+      - "numerical"
+      - "engineered"
+  
+  # Feature engineering
+  engineering:
+    # Academic features
+    academic_features:
+      enabled: true
+      features:
+        - name: "GPA_Trend"
+          formula: "Semester_GPA - CGPA"
+        - name: "GPA_Ratio"
+          formula: "Semester_GPA / (CGPA + 0.01)"
+        - name: "Study_Efficiency"
+          formula: "GPA / (Study_Hours_per_Day + 0.01)"
+        - name: "Heavy_Course_Load"
+          formula: "Study_Hours_per_Day > 6"
+    
+    # Behavioral features
+    behavioral_features:
+      enabled: true
+      features:
+        - name: "Total_Time_Commitment"
+          formula: "Study_Hours_per_Day + Travel_Time_Minutes / 60"
+        - name: "Is_Late_Submitter"
+          formula: "Assignment_Delay_Days > 3"
+        - name: "Chronic_Late_Submitter"
+          formula: "Assignment_Delay_Days > 7"
+        - name: "Poor_Attendance"
+          formula: "Attendance_Rate < 70"
+        - name: "Excellent_Attendance"
+          formula: "Attendance_Rate >= 90"
+    
+    # Risk features
+    risk_features:
+      enabled: true
+      thresholds:
+        attendance_risk: 75
+        stress_risk: 7
+        academic_risk: 2.0
+        assignment_risk: 3
+      features:
+        - name: "Assignment_Risk"
+        - name: "Attendance_Risk"
+        - name: "Stress_Risk"
+        - name: "Academic_Risk"
+        - name: "Risk_Score"
+        - name: "High_Risk"
+    
+    # Demographic features
+    demographic_features:
+      enabled: true
+      age_groups:
+        - {"min": 0, "max": 20, "label": "Young"}
+        - {"min": 20, "max": 23, "label": "Mid"}
+        - {"min": 23, "max": 30, "label": "Senior"}
+      features:
+        - name: "Age_Group"
+        - name: "Financial_Burden"
+        - name: "Semester_Number"
+        - name: "Is_Final_Year"
+        - name: "Is_First_Year"
+        - name: "Working_Student_Commute"
+    
+    # Interaction features
+    interaction_features:
+      enabled: true
+      features:
+        - name: "Stress_Attendance_Index"
+          formula: "Stress_Index * (100 - Attendance_Rate)"
+        - name: "Study_GPA_Product"
+          formula: "Study_Hours_per_Day * GPA"
+        - name: "Age_GPA_Interaction"
+          formula: "Age * GPA"
+
+# ============================================
+# Class Imbalance Configuration
+# ============================================
+class_imbalance:
+  # Resampling strategy
+  method: "smote_tomek"  # Options: smote, smote_tomek, random_oversample, random_undersample
+  
+  # SMOTE configuration
+  smote:
+    k_neighbors: 5
+    random_state: 42
+  
+  # SMOTE-Tomek configuration
+  smote_tomek:
+    random_state: 42
+  
+  # Class weights (for algorithms that support it)
+  class_weights:
+    auto: true
+    dropout_weight: 3.0  # Manual weight for dropout class
+
+# ============================================
+# Model Configuration
+# ============================================
+models:
+  # Random seed for reproducibility
+  random_state: 42
+  
+  # Cross-validation
+  cross_validation:
+    n_folds: 5
+    shuffle: true
+    random_state: 42
+  
+  # Logistic Regression
+  logistic_regression:
+    enabled: true
+    params:
+      C: 1.0
+      max_iter: 1000
+      class_weight: "balanced"
+      random_state: 42
+    tuning:
+      enabled: false
+      param_grid:
+        C: [0.01, 0.1, 1.0, 10.0, 100.0]
+        penalty: ["l1", "l2"]
+        solver: ["liblinear", "saga"]
+  
+  # Random Forest
+  random_forest:
+    enabled: true
+    params:
+      n_estimators: 200
+      max_depth: 15
+      min_samples_split: 10
+      min_samples_leaf: 5
+      class_weight: "balanced"
+      random_state: 42
+      n_jobs: -1
+    tuning:
+      enabled: false
+      param_grid:
+        n_estimators: [100, 200, 300]
+        max_depth: [10, 15, 20, null]
+        min_samples_split: [5, 10, 20]
+        min_samples_leaf: [2, 5, 10]
+  
+  # Gradient Boosting
+  gradient_boosting:
+    enabled: true
+    params:
+      n_estimators: 200
+      max_depth: 5
+      learning_rate: 0.1
+      random_state: 42
+    tuning:
+      enabled: false
+  
+  # XGBoost
+  xgboost:
+    enabled: true
+    params:
+      n_estimators: 200
+      max_depth: 6
+      learning_rate: 0.1
+      scale_pos_weight: 3
+      use_label_encoder: false
+      eval_metric: "logloss"
+      random_state: 42
+    tuning:
+      enabled: false
+      param_grid:
+        n_estimators: [100, 200, 300]
+        max_depth: [4, 6, 8, 10]
+        learning_rate: [0.01, 0.05, 0.1, 0.2]
+        scale_pos_weight: [1, 2, 3, 5]
+  
+  # LightGBM (Primary Model)
+  lightgbm:
+    enabled: true
+    params:
+      n_estimators: 200
+      max_depth: 8
+      learning_rate: 0.1
+      num_leaves: 31
+      class_weight: "balanced"
+      random_state: 42
+      verbose: -1
+    tuning:
+      enabled: true
+      method: "randomized_search"  # Options: grid_search, randomized_search
+      n_iter: 20
+      cv_folds: 3
+      scoring: "f1"
+      param_distributions:
+        n_estimators: [100, 200, 300, 500]
+        max_depth: [5, 8, 10, 15, -1]
+        learning_rate: [0.01, 0.05, 0.1, 0.2]
+        num_leaves: [15, 31, 63, 127]
+        min_child_samples: [20, 50, 100]
+        subsample: [0.6, 0.8, 1.0]
+        colsample_bytree: [0.6, 0.8, 1.0]
+        reg_alpha: [0.0, 0.1, 1.0]
+        reg_lambda: [0.0, 0.1, 1.0]
+  
+  # CatBoost
+  catboost:
+    enabled: true
+    params:
+      iterations: 200
+      depth: 6
+      learning_rate: 0.1
+      class_weights: [1, 3]
+      random_seed: 42
+      verbose: 0
+    tuning:
+      enabled: false
+
+# ============================================
+# Evaluation Configuration
+# ============================================
+evaluation:
+  # Primary metrics
+  primary_metric: "f1_score"  # Used for model selection
+  secondary_metric: "recall"  # Important for dropout detection
+  
+  # Metrics to calculate
+  metrics:
+    - "accuracy"
+    - "precision"
+    - "recall"
+    - "f1_score"
+    - "roc_auc"
+    - "pr_auc"
+  
+  # Threshold optimization
+  threshold_optimization:
+    enabled: true
+    method: "youden"  # Options: youden, f1, precision_recall_curve
+    min_recall: 0.70  # Minimum acceptable recall
+  
+  # Visualization settings
+  visualization:
+    figure_size: [14, 6]
+    dpi: 100
+    save_plots: true
+    plots_dir: "reports/figures/"
+    plot_formats: ["png", "pdf"]
+    
+  # Confusion matrix
+  confusion_matrix:
+    normalize: true
+    cmap: "Blues"
+    
+  # ROC curve
+  roc_curve:
+    show_optimal_threshold: true
+    show_confidence_interval: true
+    
+  # Feature importance
+  feature_importance:
+    top_n: 20
+    show_values: true
+
+# ============================================
+# Prediction Configuration
+# ============================================
+prediction:
+  # Risk level thresholds
+  risk_thresholds:
+    high: 0.7  # Probability >= 0.7 is High Risk
+    medium: 0.4  # Probability >= 0.4 is Medium Risk
+    low: 0.0  # Below medium is Low Risk
+  
+  # Alert configuration
+  alerts:
+    enabled: true
+    high_risk_alert: true
+    medium_risk_alert: true
+    
+  # Batch prediction settings
+  batch:
+    chunk_size: 1000  # Process in chunks for large datasets
+    parallel: true
+    n_jobs: -1
+    
+  # Intervention recommendations
+  interventions:
+    enabled: true
+    categories:
+      attendance:
+        threshold: 75
+        recommendations:
+          - "Schedule attendance counseling session"
+          - "Create personalized attendance improvement plan"
+          - "Assign attendance mentor"
+      
+      academic:
+        threshold: 2.0  # GPA threshold
+        recommendations:
+          - "Provide academic tutoring support"
+          - "Set up study groups"
+          - "Create academic recovery plan"
+      
+      assignments:
+        threshold: 3  # Days delayed
+        recommendations:
+          - "Implement time management workshop"
+          - "Set up assignment tracking system"
+          - "Provide deadline reminders"
+      
+      stress:
+        threshold: 7
+        recommendations:
+          - "Refer to counseling services"
+          - "Provide stress management resources"
+          - "Schedule wellness check-in"
+      
+      financial:
+        conditions:
+          income_threshold: 30000
+          no_scholarship: true
+        recommendations:
+          - "Provide financial aid information"
+          - "Connect with scholarship opportunities"
+          - "Discuss work-study balance options"
+
+# ============================================
+# Model Persistence Configuration
+# ============================================
+persistence:
+  # Save paths
+  model_save_path: "models/saved_models/"
+  model_name: "dropout_predictor.pkl"
+  preprocessor_save_path: "models/saved_models/preprocessor.pkl"
+  
+  # Auto-save settings
+  auto_save:
+    enabled: true
+    save_best_only: true
+    save_frequency: 1  # Save after every N epochs
+    
+  # Version control
+  versioning:
+    enabled: true
+    version_prefix: "v"
+    keep_last_n: 5
+
+# ============================================
+# Logging Configuration
+# ============================================
+logging:
+  # Log levels: DEBUG, INFO, WARNING, ERROR, CRITICAL
+  level: "INFO"
+  
+  # Log format
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  
+  # File logging
+  file_logging:
+    enabled: true
+    log_file: "logs/dropout_prediction.log"
+    max_file_size: "10MB"
+    backup_count: 5
+  
+  # Console logging
+  console_logging:
+    enabled: true
+    
+  # Performance metrics logging
+  performance_logging:
+    enabled: true
+    log_file: "logs/performance.log"
+    
+  # Error logging
+  error_logging:
+    enabled: true
+    log_file: "logs/errors.log"
+    send_alerts: false
+
+# ============================================
+# Experiment Tracking Configuration
+# ============================================
+experiment_tracking:
+  enabled: false
+  
+  # MLflow configuration
+  mlflow:
+    enabled: false
+    tracking_uri: "http://localhost:5000"
+    experiment_name: "student_dropout_prediction"
+    
+  # Custom tracking
+  custom_tracking:
+    enabled: true
+    results_dir: "experiments/"
+    save_format: "json"
+
+# ============================================
+# API Configuration (Optional)
+# ============================================
+api:
+  enabled: false
+  host: "0.0.0.0"
+  port: 8000
+  debug: false
+  
+  # API endpoints
+  endpoints:
+    predict: "/predict"
+    predict_batch: "/predict/batch"
+    health: "/health"
+    
+  # Rate limiting
+  rate_limiting:
+    enabled: true
+    requests_per_minute: 60
+    
+  # Authentication
+  authentication:
+    enabled: false
+    api_key_header: "X-API-Key"
+
+# ============================================
+# Environment-specific Overrides
+# ============================================
+environments:
+  development:
+    data:
+      raw_data_path: "data/raw/student_dropout_dataset_v3.csv"
+    logging:
+      level: "DEBUG"
+    models:
+      lightgbm:
+        tuning:
+          n_iter: 5  # Fewer iterations for faster development
+    
+  staging:
+    data:
+      raw_data_path: "/data/staging/student_data.csv"
+    logging:
+      level: "INFO"
+    models:
+      lightgbm:
+        tuning:
+          n_iter: 10
+    
+  production:
+    data:
+      raw_data_path: "/data/production/student_data.csv"
+    logging:
+      level: "WARNING"
+    models:
+      lightgbm:
+        tuning:
+          n_iter: 30
+    api:
+      enabled: true
+      authentication:
+        enabled: true

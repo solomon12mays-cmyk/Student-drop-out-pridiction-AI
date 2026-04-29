@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algorithm Details</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .navbar {
+            background: rgba(0, 0, 0, 0.5) !important;
+            padding: 15px 0;
+        }
+
+        .navbar-brand {
+            color: white !important;
+            font-weight: 700;
+        }
+
+        .nav-link {
+            color: rgba(255, 255, 255, 0.8) !important;
+        }
+
+        .card {
+            border: none;
+            border-radius: 20px;
+            background: white;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 25px;
+        }
+
+        .card-header {
+            border-radius: 20px 20px 0 0 !important;
+            font-weight: 600;
+            padding: 15px 20px;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .metric-circle {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            margin: 10px auto;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s;
+        }
+
+        .metric-circle:hover {
+            transform: scale(1.1);
+        }
+
+        .metric-circle .val {
+            font-size: 1.6rem;
+        }
+
+        .metric-circle .lbl {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+
+        .pro-box {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .con-box {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .param-box {
+            background: #e7f3ff;
+            border-left: 4px solid #4361ee;
+            padding: 8px 15px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+
+        .btn-back {
+            background: linear-gradient(135deg, #4361ee, #3f37c9);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            display: inline-block;
+            transition: 0.3s;
+        }
+
+        .btn-back:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(67, 97, 238, 0.4);
+            color: white;
+        }
+
+        h1,
+        h2 {
+            color: white;
+        }
+
+        canvas {
+            max-height: 320px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a class="navbar-brand" href="/">🎓 Dropout Predictor</a>
+            <div>
+                <a class="nav-link d-inline" href="/">Home</a>
+                <a class="nav-link d-inline ms-3" href="/dashboard">Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4 mb-5">
+        <div id="algoContent"></div>
+        <div class="text-center mt-4">
+            <a href="/dashboard" class="btn-back">⬅ Back to Dashboard</a>
+        </div>
+    </div>
+
+    <script>
+        var algo = {{ algo_json| safe }};
+        var cm = algo.confusion_matrix;
+
+        // ============ BUILD HEADER CARD ============
+        var ribbon = algo.is_selected ?
+            '<span class="badge" style="background:linear-gradient(135deg,#f8961e,#f72585);padding:10px 25px;font-size:1rem;margin-top:10px;">⭐ SELECTED MODEL</span>' : '';
+
+        var prosHtml = '', consHtml = '', paramsHtml = '';
+        for (var i = 0; i < algo.pros.length; i++) {
+            prosHtml += '<div class="pro-box">✅ ' + algo.pros[i] + '</div>';
+        }
+        for (var i = 0; i < algo.cons.length; i++) {
+            consHtml += '<div class="con-box">⚠️ ' + algo.cons[i] + '</div>';
+        }
+        for (var key in algo.params) {
+            paramsHtml += '<div class="param-box"><strong>' + key + ':</strong> ' + algo.params[key] + '</div>';
+        }
+
+        var html = '';
+
+        // HEADER
+        html += '<div class="card" style="border-top:6px solid ' + algo.color + ';">' +
+            '<div class="card-body text-center">' +
+            '<h1 style="font-size:5rem;">' + algo.icon + '</h1>' +
+            '<h1 style="color:' + algo.color + ';">' + algo.name + '</h1>' +
+            ribbon +
+            '<p class="lead mt-3">' + algo.description + '</p>' +
+            '<p><strong>🎯 Best Use:</strong> ' + algo.best_for + '</p>' +
+            '</div></div>';
+
+        // METRIC CIRCLES ROW
+        html += '<div class="row text-center">' +
+            '<div class="col-2"><div class="metric-circle" style="background:' + algo.color + ';"><span class="val">' + algo.accuracy.toFixed(1) + '%</span><span class="lbl">Accuracy</span></div></div>' +
+            '<div class="col-2"><div class="metric-circle" style="background:#28a745;"><span class="val">' + algo.f1_score.toFixed(1) + '%</span><span class="lbl">F1-Score</span></div></div>' +
+            '<div class="col-2"><div class="metric-circle" style="background:#dc3545;"><span class="val">' + algo.recall.toFixed(1) + '%</span><span class="lbl">Recall</span></div></div>' +
+            '<div class="col-2"><div class="metric-circle" style="background:#ffc107;"><span class="val">' + algo.precision.toFixed(1) + '%</span><span class="lbl">Precision</span></div></div>' +
+            '<div class="col-2"><div class="metric-circle" style="background:#6f42c1;"><span class="val">' + algo.roc_auc.toFixed(1) + '%</span><span class="lbl">ROC-AUC</span></div></div>' +
+            '<div class="col-2"><div class="metric-circle" style="background:#17a2b8;"><span class="val">' + algo.training_time.toFixed(1) + 's</span><span class="lbl">Train Time</span></div></div>' +
+            '</div>';
+
+        // CHART ROW 1: Confusion Matrix + Metrics Bar
+        html += '<div class="row mt-4">' +
+            '<div class="col-md-6"><div class="card"><div class="card-header bg-danger text-white">📊 Confusion Matrix</div>' +
+            '<div class="card-body"><canvas id="chartCM"></canvas></div></div></div>' +
+            '<div class="col-md-6"><div class="card"><div class="card-header bg-primary text-white">📈 Performance Metrics</div>' +
+            '<div class="card-body"><canvas id="chartMetrics"></canvas></div></div></div>' +
+            '</div>';
+
+        // CHART ROW 2: Gauge + Pros/Cons
+        html += '<div class="row mt-4">' +
+            '<div class="col-md-6"><div class="card"><div class="card-header bg-success text-white">✅ Pros</div>' +
+            '<div class="card-body">' + prosHtml + '</div></div></div>' +
+            '<div class="col-md-6"><div class="card"><div class="card-header bg-danger text-white">⚠️ Cons</div>' +
+            '<div class="card-body">' + consHtml + '</div></div></div>' +
+            '</div>';
+
+        // PARAMETERS
+        html += '<div class="row mt-4"><div class="col-12"><div class="card">' +
+            '<div class="card-header bg-dark text-white">⚙️ Hyperparameters</div>' +
+            '<div class="card-body"><div class="row">' + paramsHtml + '</div></div>' +
+            '</div></div></div>';
+
+        document.getElementById('algoContent').innerHTML = html;
+        document.title = algo.name + ' - Algorithm Details';
+
+        // ============ CHART 1: Confusion Matrix ============
+        new Chart(document.getElementById('chartCM'), {
+            type: 'bar',
+            data: {
+                labels: ['True Neg', 'False Pos', 'False Neg', 'True Pos'],
+                datasets: [{
+                    label: 'Number of Students',
+                    data: [cm.TN, cm.FP, cm.FN, cm.TP],
+                    backgroundColor: ['#28a745', '#ffc107', '#fd7e14', '#dc3545'],
+                    borderWidth: 2,
+                    borderRadius: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    title: { display: true, text: 'Total: ' + (cm.TN + cm.FP + cm.FN + cm.TP) + ' test samples' }
+                },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 200 } } }
+            }
+        });
+
+        // ============ CHART 2: Metrics Bar ============
+        new Chart(document.getElementById('chartMetrics'), {
+            type: 'bar',
+            data: {
+                labels: ['Accuracy', 'F1-Score', 'Recall', 'Precision', 'ROC-AUC'],
+                datasets: [{
+                    label: 'Score (%)',
+                    data: [algo.accuracy, algo.f1_score, algo.recall, algo.precision, algo.roc_auc],
+                    backgroundColor: [algo.color + 'CC', '#28a745CC', '#dc3545CC', '#ffc107CC', '#6f42c1CC'],
+                    borderColor: [algo.color, '#28a745', '#dc3545', '#ffc107', '#6f42c1'],
+                    borderWidth: 2,
+                    borderRadius: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: false, min: 40, max: 100, ticks: { callback: v => v + '%' } } }
+            }
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

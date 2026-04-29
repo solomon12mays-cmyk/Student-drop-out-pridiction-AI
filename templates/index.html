@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dropout Predictor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(circle at 20% 50%, rgba(67, 97, 238, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(247, 37, 133, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 50% 80%, rgba(76, 201, 240, 0.1) 0%, transparent 50%);
+            z-index: 0;
+            animation: bgPulse 8s ease-in-out infinite alternate;
+        }
+
+        @keyframes bgPulse {
+            0% {
+                opacity: 0.5;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        /* Floating particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            animation: float 15s infinite linear;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 1;
+            }
+
+            90% {
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(-100px) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* Navbar */
+        .navbar {
+            background: rgba(15, 12, 41, 0.8) !important;
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px 0;
+            z-index: 1000;
+        }
+
+        .navbar-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #4361ee, #4cc9f0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-link {
+            color: #fff !important;
+            font-weight: 500;
+            padding: 8px 20px !important;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        /* Hero Section */
+        .hero-section {
+            position: relative;
+            z-index: 1;
+            padding: 40px 0 20px;
+        }
+
+        .hero-title {
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: #fff;
+            text-align: center;
+            margin-bottom: 5px;
+            text-shadow: 0 0 40px rgba(67, 97, 238, 0.5);
+        }
+
+        .hero-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.7);
+            text-align: center;
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+
+        .hero-icon {
+            font-size: 3rem;
+            animation: bounce 2s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-15px);
+            }
+        }
+
+        /* Form Card */
+        .form-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .form-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #4361ee, #4cc9f0, #f72585, #f8961e);
+            animation: gradientSlide 3s ease-in-out infinite;
+        }
+
+        @keyframes gradientSlide {
+
+            0%,
+            100% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+        }
+
+        .form-header {
+            background: linear-gradient(135deg, #4361ee, #3f37c9);
+            padding: 25px 30px;
+            color: white;
+        }
+
+        .form-header h4 {
+            font-weight: 600;
+            margin: 0;
+            font-size: 1.3rem;
+        }
+
+        .form-body {
+            padding: 30px;
+        }
+
+        /* Section Titles */
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #4361ee;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid rgba(67, 97, 238, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title i {
+            font-size: 1.1rem;
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, #4361ee, #3f37c9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.8rem;
+        }
+
+        /* Form Controls */
+        .form-label {
+            font-weight: 500;
+            color: #333;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+
+        .form-control,
+        .form-select {
+            border: 2px solid #e8e8e8;
+            border-radius: 12px;
+            padding: 12px 15px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            background: #fafafa;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #4361ee;
+            box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
+            background: #fff;
+            outline: none;
+        }
+
+        .form-control:hover,
+        .form-select:hover {
+            border-color: #4361ee;
+        }
+
+        /* Input Group */
+        .input-group-text {
+            background: #4361ee;
+            color: white;
+            border: none;
+            border-radius: 12px 0 0 12px;
+            font-weight: 500;
+        }
+
+        .input-group .form-control {
+            border-radius: 0 12px 12px 0;
+        }
+
+        /* Range Slider */
+        .form-range {
+            height: 8px;
+            border-radius: 4px;
+        }
+
+        .form-range::-webkit-slider-thumb {
+            background: linear-gradient(135deg, #4361ee, #3f37c9);
+            box-shadow: 0 2px 10px rgba(67, 97, 238, 0.4);
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .form-range::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .stress-value {
+            display: inline-block;
+            font-weight: 600;
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+
+        /* Submit Button */
+        .btn-predict {
+            background: linear-gradient(135deg, #4361ee, #3f37c9);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 14px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(67, 97, 238, 0.4);
+        }
+
+        .btn-predict:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(67, 97, 238, 0.6);
+            color: white;
+        }
+
+        .btn-predict::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transform: rotate(45deg);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%) rotate(45deg);
+            }
+
+            100% {
+                transform: translateX(100%) rotate(45deg);
+            }
+        }
+
+        .btn-reset {
+            background: transparent;
+            border: 2px solid #4361ee;
+            color: #4361ee;
+            border-radius: 50px;
+            padding: 14px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-reset:hover {
+            background: #4361ee;
+            color: white;
+        }
+
+        /* Tooltip */
+        .info-tooltip {
+            cursor: help;
+            color: #4361ee;
+            font-size: 0.8rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 1.8rem;
+            }
+
+            .form-body {
+                padding: 15px;
+            }
+
+            .btn-predict,
+            .btn-reset {
+                padding: 12px 25px;
+                font-size: 0.9rem;
+                width: 100%;
+                margin: 5px 0;
+            }
+        }
+
+        /* Select Styling */
+        select.form-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%234361ee' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 15px center;
+            padding-right: 35px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Particles Background -->
+    <div class="particles">
+        <div class="particle" style="width:4px;height:4px;left:10%;animation-duration:12s;"></div>
+        <div class="particle" style="width:6px;height:6px;left:25%;animation-duration:18s;animation-delay:2s;"></div>
+        <div class="particle" style="width:3px;height:3px;left:40%;animation-duration:14s;animation-delay:4s;"></div>
+        <div class="particle" style="width:5px;height:5px;left:55%;animation-duration:16s;animation-delay:1s;"></div>
+        <div class="particle" style="width:4px;height:4px;left:70%;animation-duration:13s;animation-delay:3s;"></div>
+        <div class="particle" style="width:6px;height:6px;left:85%;animation-duration:17s;animation-delay:5s;"></div>
+        <div class="particle" style="width:3px;height:3px;left:15%;animation-duration:15s;animation-delay:2s;"></div>
+        <div class="particle" style="width:5px;height:5px;left:60%;animation-duration:19s;animation-delay:6s;"></div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-graduation-cap me-2"></i>Dropout Predictor
+            </a>
+            <div class="ms-auto">
+                <a class="nav-link d-inline" href="/"><i class="fas fa-home me-1"></i> Home</a>
+                <a class="nav-link d-inline" href="/dashboard"><i class="fas fa-chart-bar me-1"></i> Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="hero-section">
+        <div class="container">
+            <div class="text-center">
+                <span class="hero-icon d-inline-block">🎓</span>
+            </div>
+            <h1 class="hero-title">Student Dropout Risk Assessment</h1>
+            <p class="hero-subtitle">Enter student information below to predict the risk of dropping out using advanced
+                machine learning</p>
+        </div>
+    </div>
+
+    <!-- Form Card -->
+    <div class="container">
+        <div class="form-card">
+            <div class="form-header">
+                <h4><i class="fas fa-clipboard-list me-2"></i>Student Information Form</h4>
+            </div>
+            <div class="form-body">
+                <form method="POST" action="/predict">
+
+                    <!-- Personal Information -->
+                    <div class="section-title">
+                        <i class="fas fa-user"></i> Personal Information
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label">Age <span class="info-tooltip"
+                                    title="Student's age in years">ⓘ</span></label>
+                            <input type="number" class="form-control" name="age" value="20" min="15" max="100" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Gender</label>
+                            <select class="form-select" name="gender">
+                                <option value="Male">👨 Male</option>
+                                <option value="Female">👩 Female</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Family Income ($)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" name="family_income" value="30000">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Academic Information -->
+                    <div class="section-title">
+                        <i class="fas fa-book"></i> Academic Information
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3">
+                            <label class="form-label">GPA (0-4) <span class="info-tooltip"
+                                    title="Current Grade Point Average">ⓘ</span></label>
+                            <input type="number" class="form-control" name="gpa" value="3.0" min="0" max="4" step="0.01"
+                                required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Semester GPA</label>
+                            <input type="number" class="form-control" name="semester_gpa" value="3.0" min="0" max="4"
+                                step="0.01">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">CGPA</label>
+                            <input type="number" class="form-control" name="cgpa" value="3.0" min="0" max="4"
+                                step="0.01">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Semester</label>
+                            <select class="form-select" name="semester">
+                                <option value="Year 1">📗 Year 1</option>
+                                <option value="Year 2">📘 Year 2</option>
+                                <option value="Year 3">📙 Year 3</option>
+                                <option value="Year 4">📕 Year 4</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Attendance & Study -->
+                    <div class="section-title">
+                        <i class="fas fa-clock"></i> Attendance & Study Habits
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label">Attendance Rate (%)</label>
+                            <input type="number" class="form-control" name="attendance_rate" value="80" min="0"
+                                max="100" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Study Hours/Day</label>
+                            <input type="number" class="form-control" name="study_hours" value="3" min="0" max="24"
+                                step="0.1" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Stress Index (0-10)</label>
+                            <input type="range" class="form-range" name="stress_index" min="0" max="10" step="0.1"
+                                value="5" oninput="updateStress(this.value)">
+                            <small>Level: <span id="stressValue" class="stress-value"
+                                    style="background:#ffc107;color:#333;">5 - Medium</span></small>
+                        </div>
+                    </div>
+
+                    <!-- Other Factors -->
+                    <div class="section-title">
+                        <i class="fas fa-info-circle"></i> Other Factors
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3">
+                            <label class="form-label">Department</label>
+                            <select class="form-select" name="department">
+                                <option value="CS">💻 Computer Science</option>
+                                <option value="Engineering">⚙️ Engineering</option>
+                                <option value="Business">💼 Business</option>
+                                <option value="Science">🔬 Science</option>
+                                <option value="Arts">🎨 Arts</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Assignment Delay</label>
+                            <input type="number" class="form-control" name="assignment_delay" value="0" min="0"
+                                max="30">
+                            <small class="text-muted">Days late</small>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Travel Time (min)</label>
+                            <input type="number" class="form-control" name="travel_time" value="30" min="0" max="180">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Parental Education</label>
+                            <select class="form-select" name="parental_education">
+                                <option value="PhD">🎓 PhD</option>
+                                <option value="Master">📜 Master</option>
+                                <option value="Bachelor">🎓 Bachelor</option>
+                                <option value="High School">🏫 High School</option>
+                                <option value="None">None</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label">Part-Time Job</label>
+                            <select class="form-select" name="part_time_job">
+                                <option value="No">❌ No</option>
+                                <option value="Yes">✅ Yes</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Scholarship</label>
+                            <select class="form-select" name="scholarship">
+                                <option value="No">❌ No</option>
+                                <option value="Yes">✅ Yes</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Internet Access</label>
+                            <select class="form-select" name="internet_access">
+                                <option value="Yes">✅ Yes</option>
+                                <option value="No">❌ No</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Buttons -->
+                    <div class="text-center mt-4">
+                        <button type="submit" class="btn btn-predict">
+                            <i class="fas fa-search me-2"></i>Predict Dropout Risk
+                        </button>
+                        <button type="reset" class="btn btn-reset ms-3">
+                            <i class="fas fa-redo me-2"></i>Reset Form
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <br><br>
+
+    <script>
+        function updateStress(val) {
+            var el = document.getElementById('stressValue');
+            if (val >= 7) {
+                el.textContent = val + ' - High ⚠️';
+                el.style.background = '#dc3545';
+                el.style.color = 'white';
+            } else if (val >= 4) {
+                el.textContent = val + ' - Medium';
+                el.style.background = '#ffc107';
+                el.style.color = '#333';
+            } else {
+                el.textContent = val + ' - Low ✅';
+                el.style.background = '#28a745';
+                el.style.color = 'white';
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

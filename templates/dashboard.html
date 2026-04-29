@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Model Performance</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .navbar {
+            background: rgba(0, 0, 0, 0.5) !important;
+            padding: 15px 0;
+        }
+
+        .navbar-brand {
+            color: white !important;
+            font-weight: 700;
+            font-size: 1.4rem;
+        }
+
+        .nav-link {
+            color: rgba(255, 255, 255, 0.8) !important;
+        }
+
+        h1,
+        h2,
+        h3 {
+            color: white;
+        }
+
+        .card {
+            border: none;
+            border-radius: 20px;
+            background: white;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 25px;
+        }
+
+        .card-header {
+            border-radius: 20px 20px 0 0 !important;
+            font-weight: 600;
+            padding: 15px 20px;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .stat-box {
+            color: white;
+            text-align: center;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+        }
+
+        .stat-box h4 {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .algo-card {
+            border-top: 5px solid;
+            transition: 0.3s;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .algo-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .selected-ribbon {
+            position: absolute;
+            top: 10px;
+            right: -30px;
+            background: linear-gradient(135deg, #f8961e, #f72585);
+            color: white;
+            padding: 3px 40px;
+            transform: rotate(45deg);
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .algo-link {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        canvas {
+            max-height: 350px;
+        }
+
+        .chart-title {
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a class="navbar-brand" href="/">🎓 Dropout Predictor</a>
+            <div>
+                <a class="nav-link d-inline" href="/">Home</a>
+                <a class="nav-link d-inline ms-3" href="/dashboard">Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h1 class="text-center">📊 Model Performance Dashboard</h1>
+        <p class="text-center" style="color:rgba(255,255,255,0.7);">Comprehensive comparison of all 6 machine learning
+            algorithms</p>
+
+        <!-- Stats Row -->
+        <div class="row">
+            <div class="col-md-3">
+                <div class="stat-box bg-primary">
+                    <h4>10,000</h4><small>Students</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-box bg-danger">
+                    <h4>23.5%</h4><small>Dropout Rate</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-box bg-success">
+                    <h4>2.50</h4><small>Avg GPA</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-box bg-info">
+                    <h4>80.5%</h4><small>Attendance</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHART 1: Bar Chart - Accuracy + F1 Comparison -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">📊 Accuracy Comparison</div>
+                    <div class="card-body"><canvas id="chartAccuracy"></canvas></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-success text-white">🎯 F1-Score Comparison</div>
+                    <div class="card-body"><canvas id="chartF1"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHART 2: Precision vs Recall Scatter -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">🔍 Precision vs Recall</div>
+                    <div class="card-body"><canvas id="chartPrecisionRecall"></canvas></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-info text-white">📈 Training Time (seconds)</div>
+                    <div class="card-body"><canvas id="chartTrainingTime"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHART 3: Radar Chart -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header" style="background:#6f42c1;color:white;">🎯 Radar - All Metrics</div>
+                    <div class="card-body"><canvas id="chartRadar"></canvas></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-dark text-white">📉 Confusion Matrix Summary</div>
+                    <div class="card-body"><canvas id="chartConfusionSummary"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHART 4: ROC-AUC Comparison -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header" style="background:linear-gradient(135deg,#4361ee,#f72585);color:white;">📈
+                        ROC-AUC Score Comparison</div>
+                    <div class="card-body"><canvas id="chartRocAuc"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Algorithm Cards -->
+        <h3 class="mt-4 mb-3">🤖 Click on any algorithm for detailed information</h3>
+        <div class="row" id="algoCards"></div>
+
+        <div class="text-center mt-4 mb-5">
+            <a href="/" class="btn btn-light btn-lg">⬅ Back to Prediction</a>
+        </div>
+    </div>
+
+    <script>
+        var data = {{ algo_json| safe }};
+
+        // ============ BUILD ALGORITHM CARDS ============
+        var cardsHtml = '';
+        for (var i = 0; i < data.length; i++) {
+            var d = data[i];
+            var ribbon = d.is_selected ? '<div class="selected-ribbon">BEST</div>' : '';
+            cardsHtml +=
+                '<div class="col-md-4 mb-4"><a href="/algorithm/' + d.id + '" class="algo-link">' +
+                '<div class="card algo-card h-100" style="border-top-color:' + d.color + ';">' + ribbon +
+                '<div class="card-body text-center">' +
+                '<h3>' + d.icon + '</h3>' +
+                '<h5 style="color:' + d.color + '">' + d.name + '</h5>' +
+                '<p class="text-muted small">' + d.description + '</p><hr>' +
+                '<span class="badge" style="background:' + d.color + '">' + d.accuracy.toFixed(1) + '%</span> ' +
+                '<span class="badge bg-success">F1: ' + d.f1_score.toFixed(1) + '%</span> ' +
+                '<span class="badge bg-info">Recall: ' + d.recall.toFixed(1) + '%</span>' +
+                '</div>' +
+                '</div></a></div>';
+        }
+        document.getElementById('algoCards').innerHTML = cardsHtml;
+
+        // ============ PREPARE DATA ARRAYS ============
+        var names = [], acc = [], f1 = [], recall = [], precision = [], rocAuc = [], trainTime = [], colors = [];
+        for (var i = 0; i < data.length; i++) {
+            names.push(data[i].name);
+            acc.push(data[i].accuracy);
+            f1.push(data[i].f1_score);
+            recall.push(data[i].recall);
+            precision.push(data[i].precision);
+            rocAuc.push(data[i].roc_auc);
+            trainTime.push(data[i].training_time);
+            colors.push(data[i].color);
+        }
+
+        // ============ CHART 1: Accuracy Bar ============
+        new Chart(document.getElementById('chartAccuracy'), {
+            type: 'bar',
+            data: {
+                labels: names,
+                datasets: [{
+                    label: 'Accuracy (%)',
+                    data: acc,
+                    backgroundColor: colors.map(c => c + 'CC'),
+                    borderColor: colors,
+                    borderWidth: 2,
+                    borderRadius: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { min: 70, max: 85, ticks: { callback: v => v + '%' } } }
+            }
+        });
+
+        // ============ CHART 2: F1-Score Bar ============
+        new Chart(document.getElementById('chartF1'), {
+            type: 'bar',
+            data: {
+                labels: names,
+                datasets: [{
+                    label: 'F1-Score (%)',
+                    data: f1,
+                    backgroundColor: ['#28a74599', '#20c99799', '#17a2b899', '#6f42c199', '#f8961e99', '#e83e8c99'],
+                    borderColor: ['#28a745', '#20c997', '#17a2b8', '#6f42c1', '#f8961e', '#e83e8c'],
+                    borderWidth: 2,
+                    borderRadius: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { min: 45, max: 62, ticks: { callback: v => v + '%' } } }
+            }
+        });
+
+        // ============ CHART 3: Precision vs Recall Bubble ============
+        var bubbleData = [];
+        for (var i = 0; i < data.length; i++) {
+            bubbleData.push({
+                x: data[i].recall,
+                y: data[i].precision,
+                r: data[i].f1_score / 5,
+                label: data[i].name
+            });
+        }
+        new Chart(document.getElementById('chartPrecisionRecall'), {
+            type: 'bubble',
+            data: {
+                datasets: [{
+                    label: 'Algorithms',
+                    data: [
+                        { x: recall[0], y: precision[0], r: f1[0] / 3 },
+                        { x: recall[1], y: precision[1], r: f1[1] / 3 },
+                        { x: recall[2], y: precision[2], r: f1[2] / 3 },
+                        { x: recall[3], y: precision[3], r: f1[3] / 3 },
+                        { x: recall[4], y: precision[4], r: f1[4] / 3 },
+                        { x: recall[5], y: precision[5], r: f1[5] / 3 }
+                    ],
+                    backgroundColor: colors.map(c => c + '99'),
+                    borderColor: colors,
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    x: { title: { display: true, text: 'Recall (%)' }, min: 35, max: 80 },
+                    y: { title: { display: true, text: 'Precision (%)' }, min: 40, max: 65 }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function (ctx) {
+                                return names[ctx.dataIndex] + ': Recall ' + recall[ctx.dataIndex].toFixed(1) + '%, Precision ' + precision[ctx.dataIndex].toFixed(1) + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // ============ CHART 4: Training Time ============
+        new Chart(document.getElementById('chartTrainingTime'), {
+            type: 'bar',
+            data: {
+                labels: names,
+                datasets: [{
+                    label: 'Training Time (seconds)',
+                    data: trainTime,
+                    backgroundColor: colors.map(c => c + '88'),
+                    borderColor: colors,
+                    borderWidth: 2,
+                    borderRadius: 10
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { x: { title: { display: true, text: 'Seconds' } } }
+            }
+        });
+
+        // ============ CHART 5: Radar Chart ============
+        new Chart(document.getElementById('chartRadar'), {
+            type: 'radar',
+            data: {
+                labels: ['Accuracy', 'F1-Score', 'Recall', 'Precision', 'ROC-AUC'],
+                datasets: [
+                    { label: names[0], data: [acc[0], f1[0], recall[0], precision[0], rocAuc[0]], borderColor: colors[0], backgroundColor: colors[0] + '22', borderWidth: 2 },
+                    { label: names[1], data: [acc[1], f1[1], recall[1], precision[1], rocAuc[1]], borderColor: colors[1], backgroundColor: colors[1] + '22', borderWidth: 2 },
+                    { label: names[2], data: [acc[2], f1[2], recall[2], precision[2], rocAuc[2]], borderColor: colors[2], backgroundColor: colors[2] + '22', borderWidth: 2 },
+                    { label: names[3], data: [acc[3], f1[3], recall[3], precision[3], rocAuc[3]], borderColor: colors[3], backgroundColor: colors[3] + '22', borderWidth: 2 },
+                    { label: names[4], data: [acc[4], f1[4], recall[4], precision[4], rocAuc[4]], borderColor: colors[4], backgroundColor: colors[4] + '22', borderWidth: 3, pointRadius: 6 },
+                    { label: names[5], data: [acc[5], f1[5], recall[5], precision[5], rocAuc[5]], borderColor: colors[5], backgroundColor: colors[5] + '22', borderWidth: 2 }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: { r: { min: 40, max: 90, ticks: { stepSize: 10 } } },
+                plugins: { legend: { position: 'bottom', labels: { usePointStyle: true } } }
+            }
+        });
+
+        // ============ CHART 6: Confusion Matrix Summary ============
+        new Chart(document.getElementById('chartConfusionSummary'), {
+            type: 'bar',
+            data: {
+                labels: names,
+                datasets: [
+                    { label: 'True Positives (Correct Dropout)', data: [353, 237, 215, 291, 232, 196], backgroundColor: '#dc354599', borderColor: '#dc3545', borderWidth: 1 },
+                    { label: 'False Negatives (Missed Dropouts)', data: [118, 234, 256, 180, 239, 275], backgroundColor: '#fd7e1499', borderColor: '#fd7e14', borderWidth: 1 }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    x: { stacked: true },
+                    y: { stacked: true, title: { display: true, text: 'Number of Students' } }
+                },
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+
+        // ============ CHART 7: ROC-AUC ============
+        new Chart(document.getElementById('chartRocAuc'), {
+            type: 'line',
+            data: {
+                labels: names,
+                datasets: [{
+                    label: 'ROC-AUC Score (%)',
+                    data: rocAuc,
+                    borderColor: '#6f42c1',
+                    backgroundColor: 'rgba(111,66,193,0.1)',
+                    borderWidth: 3,
+                    tension: 0.3,
+                    fill: true,
+                    pointRadius: 8,
+                    pointBackgroundColor: colors,
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 3,
+                    pointHoverRadius: 12
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { min: 78, max: 86, ticks: { callback: v => v + '%' } } }
+            }
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
